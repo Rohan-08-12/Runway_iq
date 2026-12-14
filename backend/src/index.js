@@ -75,6 +75,17 @@ app.use('/api/usage', usageRouter)
 
 app.get('/health', (_, res) => res.json({ status: 'ok' }))
 
+// Touches the database so scheduled pings count as activity (keeps the
+// Supabase free-tier project from auto-pausing). No data is returned.
+app.get('/health/db', async (_, res) => {
+  try {
+    await require('./lib/prisma').$queryRaw`select 1`
+    res.json({ status: 'ok', db: 'up' })
+  } catch {
+    res.status(503).json({ status: 'error', db: 'down' })
+  }
+})
+
 app.use(errorHandler)
 
 app.listen(PORT, () => {
